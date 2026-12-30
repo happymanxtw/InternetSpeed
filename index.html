@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>網路速度管家：打開就知道這個 WiFi 順不順</title>
+<meta name="description" content="給 iPhone 與 Mac 的 WiFi 品質檢測 App。幾秒鐘給你一句結論，自動記住每個地點的網路表現。免費、無廣告、免帳號。">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+  :root {
+    color-scheme: light dark;
+    --text: #15171a; --muted: #5a606b; --bg: #ffffff; --soft: #f3f6fa; --card: #ffffff; --line: #dfe4ea;
+    --brand: #0f62ae; --brand-deep: #0b4a8c; --ok: #b25e00; --bad: #8e1b16; --on-brand: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --text: #f2f4f7; --muted: #a4abb6; --bg: #121417; --soft: #191c21; --card: #1f2329; --line: #30353d;
+            --brand: #7db9f2; --brand-deep: #0b4a8c; --ok: #f2a65a; --bad: #f49389; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 17px/1.7 -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Segoe UI", sans-serif; }
+  a { color: var(--brand); }
+  .wrap { max-width: 66rem; margin: 0 auto; padding: 0 1.25rem; }
+  header.top { display: flex; align-items: center; justify-content: space-between; padding: 1rem 0; }
+  .brand { display: flex; align-items: center; gap: .6rem; font-weight: 700; color: var(--text); text-decoration: none; }
+  .brand img { width: 36px; height: 36px; border-radius: 9px; }
+  header.top nav a { margin-left: 1.25rem; text-decoration: none; font-size: .95rem; }
+
+  .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 3rem; align-items: center; padding: 3rem 0 4.5rem; }
+  .hero h1 { font-size: clamp(2.1rem, 5vw, 3.4rem); line-height: 1.2; margin: 0 0 1rem; letter-spacing: -.01em; text-wrap: balance; }
+  .hero p.lead { font-size: 1.2rem; color: var(--muted); margin: 0 0 1.75rem; max-width: 30rem; }
+  .badge { display: inline-block; background: var(--brand-deep); color: var(--on-brand); border-radius: 999px;
+           padding: .7rem 1.4rem; font-weight: 600; }
+  .note { color: var(--muted); font-size: .95rem; margin-top: .9rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1.75rem; padding: 0; list-style: none; }
+  .chips li { border: 1px solid var(--line); border-radius: 999px; padding: .2rem .85rem; font-size: .95rem; }
+
+  /* 手機示意圖：用 CSS 畫的，不是實際截圖 */
+  .phone { justify-self: center; width: min(19rem, 100%); background: var(--soft); border: 1px solid var(--line);
+           border-radius: 2.6rem; padding: 2.2rem 1.4rem 1.6rem; }
+  .phone .place { font-weight: 600; text-align: center; }
+  .phone .sub { color: var(--muted); font-size: .9rem; text-align: center; margin-bottom: 1.2rem; }
+  .ring { width: 11.5rem; height: 11.5rem; margin: 0 auto 1.2rem; border-radius: 50%;
+          background: conic-gradient(var(--brand) 0 86%, var(--line) 86% 100%);
+          display: grid; place-items: center; }
+  .ring > div { width: 9.7rem; height: 9.7rem; border-radius: 50%; background: var(--soft);
+                display: grid; place-items: center; text-align: center; }
+  .ring strong { font-size: 2.3rem; color: var(--brand); display: block; line-height: 1.1; }
+  .ring span { color: var(--muted); font-size: .85rem; }
+  .uses { list-style: none; margin: 0; padding: 0; background: var(--card); border-radius: 1.1rem; border: 1px solid var(--line); }
+  .uses li { display: flex; justify-content: space-between; padding: .5rem .9rem; font-size: .95rem; }
+  .uses li + li { border-top: 1px solid var(--line); }
+  .good { color: var(--brand); font-weight: 600; } .mid { color: var(--ok); font-weight: 600; }
+  .caption { text-align: center; color: var(--muted); font-size: .8rem; margin-top: .8rem; }
+
+  section { padding: 4rem 0; }
+  section.alt { background: var(--soft); }
+  h2 { font-size: clamp(1.6rem, 3.4vw, 2.2rem); line-height: 1.3; margin: 0 0 .6rem; text-wrap: balance; }
+  .intro { color: var(--muted); max-width: 38rem; margin: 0 0 2.2rem; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 1.1rem; padding: 1.4rem; }
+  .card h3 { margin: 0 0 .4rem; font-size: 1.1rem; }
+  .card p { margin: 0; color: var(--muted); font-size: .98rem; }
+  .levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
+  .levels .card strong { font-size: 1.5rem; display: block; margin-bottom: .2rem; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+  .honest { border-left: 4px solid var(--ok); padding-left: 1.1rem; max-width: 42rem; }
+  .honest p { margin: .5rem 0; }
+  footer { padding: 2.5rem 0 3.5rem; color: var(--muted); font-size: .92rem; border-top: 1px solid var(--line); }
+  footer a { margin-right: 1.25rem; }
+
+  @media (max-width: 820px) {
+    .hero { grid-template-columns: 1fr; gap: 2.5rem; padding: 1.5rem 0 3rem; }
+    .grid, .levels, .two { grid-template-columns: 1fr; }
+    section { padding: 3rem 0; }
+    header.top nav a:not(:last-child) { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="./"><img src="icon.png" alt="">網路速度管家</a>
+    <nav><a href="#features">功能</a><a href="#privacy">資料去哪裡</a><a href="privacy.html">隱私政策</a></nav>
+  </header>
+
+  <div class="hero">
+    <div>
+      <h1>打開就知道，<br>這個 WiFi 順不順。</h1>
+      <p class="lead">咖啡廳、車站、飯店的免費 WiFi，連上之後幾秒鐘，給你一句看得懂的結論，而不是一堆數字。</p>
+      <ul class="chips"><li>免費</li><li>無廣告</li><li>免帳號</li><li>iPhone 與 Mac</li></ul>
+      <span class="badge">即將在 App Store 上架</span>
+      <p class="note">目前還在開發中，尚未開放下載。</p>
+    </div>
+    <div>
+      <div class="phone" role="img" aria-label="App 畫面示意：巷口咖啡的 WiFi 判定為很順，下載每秒 86 Mb；視訊通話、看影片、傳訊息都很順，上傳大檔勉強可用。">
+        <div class="place">巷口咖啡</div>
+        <div class="sub">第 4 次來 · 平常都很順</div>
+        <div class="ring"><div><div><strong>很順</strong><span>下載 86 Mbps</span></div></div></div>
+        <ul class="uses">
+          <li><span>視訊通話</span><span class="good">很順</span></li>
+          <li><span>看影片</span><span class="good">很順</span></li>
+          <li><span>上傳大檔</span><span class="mid">勉強可用</span></li>
+        </ul>
+      </div>
+      <p class="caption">畫面示意，數字為範例</p>
+    </div>
+  </div>
+</div>
+
+<section class="alt">
+  <div class="wrap">
+    <h2>不用看懂 Mbps，也知道能不能用</h2>
+    <p class="intro">檢測結果只有三種，再告訴你傳訊息、看影片、視訊通話、上傳大檔、玩遊戲各自行不行。</p>
+    <div class="levels">
+      <div class="card"><strong class="good">很順</strong><p>放心用，視訊會議也沒問題。</p></div>
+      <div class="card"><strong class="mid">勉強可用</strong><p>一般瀏覽可以，吃頻寬的事可能會卡。</p></div>
+      <div class="card"><strong style="color:var(--bad)">很卡</strong><p>換個位置，或直接改用行動網路。</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <h2>為公共 WiFi 設計的小細節</h2>
+    <p class="intro">一般測速工具只給你當下的數字。這個 App 在意的是：這個地方，下次還要不要來。</p>
+    <div class="grid">
+      <div class="card"><h3>幾秒就有結論</h3><p>網路夠快就提早結束，不把時間和流量浪費在多餘的測試上。每次用了多少流量也會告訴你。</p></div>
+      <div class="card"><h3>自動記住每個地點</h3><p>依 WiFi 名稱自動歸檔。再回到同一家店，就看得到它平常的表現和這次的差別。</p></div>
+      <div class="card"><h3>需要登入的 WiFi 會先提醒</h3><p>有些 WiFi 要先開網頁按同意才能上網。App 會先偵測，不會把「還沒登入」誤判成「很卡」。</p></div>
+      <div class="card"><h3>常常很卡的地方，直接建議你</h3><p>同一個地點多次檢測都很卡，就會建議你改用行動網路，不必每次重新踩雷。</p></div>
+      <div class="card"><h3>在地圖上看哪裡好用</h3><p>每次檢測會記下位置，在地圖上用顏色標出很順、勉強可用、很卡的地方。位置只存在你的裝置。</p></div>
+      <div class="card"><h3>行動網路也能記錄</h3><p>沒有 WiFi 的時候，一樣可以檢測 4G 或 5G，結果另外保存。</p></div>
+      <div class="card"><h3>Mac 選單列常駐</h3><p>點一下選單列就能檢測，還能看到 WiFi 訊號強度。也可以選擇在連上新 WiFi 時自動檢測並通知你。</p></div>
+      <div class="card"><h3>資料由你控制</h3><p>地點可以改名、刪除，位置可以單獨清除，同意也可以隨時撤回。</p></div>
+      <div class="card"><h3>沒有多餘的東西</h3><p>沒有帳號、沒有廣告、沒有追蹤工具。打開、看結論、關掉。</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="privacy">
+  <div class="wrap">
+    <h2>先講清楚，你的資料去哪裡</h2>
+    <p class="intro">我們不想讓你讀完隱私政策才發現這件事，所以寫在首頁。</p>
+    <div class="two">
+      <div class="card"><h3>只留在你的裝置上</h3><p>WiFi 名稱、地點名稱、檢測位置和每一筆檢測紀錄。App 沒有帳號、沒有廣告、沒有追蹤工具，也沒有自己的伺服器，開發者收不到你的任何資料。</p></div>
+      <div class="card"><h3>會公開的</h3><p>測速是連到非營利的公開量測平台 Measurement Lab（M-Lab）完成的。每次檢測，你當下網路的 IP 位址和測速結果會成為 M-Lab 的公開研究資料，公開後無法撤回。</p></div>
+    </div>
+    <div class="honest" style="margin-top:2rem">
+      <p>第一次使用時 App 會請你同意這件事，不同意就不會進行任何檢測。同意之後也可以隨時在設定裡撤回。</p>
+      <p>App 會請求位置權限，用來讀取目前連上的 WiFi 名稱（這是 iOS 與 macOS 的規定），以及記下每次檢測的位置，顯示在你自己的地圖上。位置只存在你的裝置，不會上傳，也不會傳給 M-Lab；不想記錄可以在設定裡關閉。</p>
+      <p><a href="privacy.html">閱讀完整的隱私政策</a></p>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+  <footer>
+    <p><a href="privacy.html">隱私政策</a><a href="privacy.html#en" lang="en">Privacy Policy (English)</a><a href="mailto:happymanx.tw@gmail.com">聯絡我們</a></p>
+    <p>網路速度管家 Network Speed Manager。測速由 <a href="https://www.measurementlab.net/" style="margin:0">Measurement Lab</a> 提供，本 App 與 M-Lab 沒有隸屬關係。</p>
+  </footer>
+</div>
+</body>
+</html>
